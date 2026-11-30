@@ -2,3 +2,5 @@
 models/ 
 data/processed/
 
+__pycache__/
+metrics.json
