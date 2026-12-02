@@ -80,3 +80,45 @@ Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants :
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
 ```
+
+## Défauts trouvés
+
+1. **Métriques différentes à chaque exécution (découpage des données).**
+   Cause : `train_test_split` dans `src/prepare.py` n'a pas de `random_state`, et la graine `prepare.seed` de `params.yaml` n'est jamais lue.
+   Correction : lire la graine dans `params.yaml` et la passer à `random_state`.
+
+2. **Métriques différentes à chaque exécution (modèle).**
+   Cause : le `RandomForestClassifier` de `src/train.py` n'a pas de `random_state`, et `train.seed` n'est jamais lu.
+   Correction : lire `train.seed` dans `params.yaml` et le passer à `random_state`.
+
+3. **Installation non reproductible.**
+   Cause : `requirements.txt` ne fixe aucune version, donc `pip` installera d'autres versions dans six mois.
+   Correction : épingler chaque dépendance avec `==` (versions issues de `pip freeze`).
+
+4. **Données modifiables sans que personne le voie.**
+   Cause : aucune empreinte des données n'est calculée ni vérifiée.
+   Correction : calculer le md5 de `data/raw/releves.csv` (avec `hashlib.md5`) et le vérifier dans `run.sh`.
+
+5. **Un modèle moins bon peut être livré sans alerte.**
+   Cause : `src/evaluate.py` écrit seulement `metrics.json`, sans le comparer à un seuil.
+   Correction : mettre des seuils de ROC AUC et de F1 dans `params.yaml` ; `run.sh` s'arrête si le modèle est en dessous.
+
+6. **L'API répond 500 pour `"meteo": "neige"`.**
+   Cause : `meteo` est une chaîne libre dans `app/main.py`, et la valeur inconnue provoque une `KeyError` dans `preparer`.
+   Correction : limiter les valeurs autorisées (`Literal`) pour la météo, le jour et l'événement ; l'API répond alors 422.
+
+7. **L'API accepte `"heure": 25`.**
+   Cause : `heure` est un entier sans bornes (idem `velos_dispo`, `vacances_scolaires`, `jour_ferie`).
+   Correction : ajouter des bornes avec `Field` (`heure` de 0 à 23, `velos_dispo` de 0 à 35, etc.) ; hors bornes, l'API répond 422.
+
+8. **On ne sait pas quelle version du service répond.**
+   Cause : `/health` ne renvoie que `{"status": "ok"}`.
+   Correction : lire le fichier `VERSION` et l'ajouter à la réponse de `/health`.
+
+9. **Risque d'incohérence entre l'entraînement et la prédiction.**
+   Cause : les dictionnaires d'encodage sont écrits deux fois, dans `src/prepare.py` et `src/predict.py`.
+   Correction : n'écrire l'encodage qu'à un seul endroit et le réutiliser des deux côtés.
+
+10. **L'API et les données ne sont pas vraiment testées.**
+    Cause : les tests de `tests/test_api.py` sont en `skip`, et il n'y a aucun test sur les données ni sur le seuil de qualité.
+    Correction : compléter les tests de l'API (cas valides et invalides) et ajouter des tests sur les données et le seuil.
