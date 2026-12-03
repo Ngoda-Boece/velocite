@@ -7,3 +7,7 @@ train:
   n_estimators: 200
   max_depth: 8
   seed: 42
+
+data:
+  path: data/raw/releves.csv
+  md5: 085c66ad831a5ad760de91d04b73a920
