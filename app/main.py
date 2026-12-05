@@ -3,7 +3,8 @@ import sys
 
 import pandas as pd
 from fastapi import FastAPI
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 sys.path.append("src")
 from predict import charger_modele, preparer  # noqa: E402
@@ -13,14 +14,16 @@ model = charger_modele("models/model.pkl")
 
 
 class Releve(BaseModel):
-    heure: int
-    jour_semaine: str
-    vacances_scolaires: int
-    jour_ferie: int
-    meteo: str
-    temperature: float
-    velos_dispo: int
-    evenement_arena: str
+    model_config = ConfigDict(extra="forbid")
+
+    heure: int = Field(ge=0, le=23)
+    jour_semaine: Literal["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    vacances_scolaires: Literal[0, 1]
+    jour_ferie: Literal[0, 1]
+    meteo: Literal["soleil", "nuageux", "pluie"]
+    temperature: float = Field(ge=-30, le=50)
+    velos_dispo: int = Field(ge=0)
+    evenement_arena: Literal["aucun", "concert", "spectacle"]
 
 
 @app.get("/health")
