@@ -19,7 +19,7 @@ df["jour_semaine"] = [JOURS[j] for j in df["jour_semaine"]]
 EVENEMENT = {"aucun": 0, "concert": 1, "spectacle": 2}
 df["evenement_arena"] = [EVENEMENT[e] for e in df["evenement_arena"]]
 
-train, test = train_test_split(df, test_size=params["test_size"], stratify=df["vide_dans_1h"])
+train, test = train_test_split(df, test_size=params["test_size"], stratify=df["vide_dans_1h"], random_state=params["seed"])
 
 os.makedirs("data/processed", exist_ok=True)
 train.to_csv("data/processed/train.csv", index=False)
