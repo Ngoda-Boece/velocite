@@ -29,6 +29,7 @@ def test_health(api):
     reponse = api.get("/health")
     assert reponse.status_code == 200
     assert reponse.json()["status"] == "ok"
+    assert reponse.json()["version"] == open("VERSION").read().strip()
 
 
 def test_predict(api):

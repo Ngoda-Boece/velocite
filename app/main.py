@@ -1,6 +1,5 @@
 """API de prédiction VéloCité (version de départ)."""
 import sys
-
 import pandas as pd
 from fastapi import FastAPI
 from typing import Literal
@@ -11,11 +10,11 @@ from predict import charger_modele, preparer  # noqa: E402
 
 app = FastAPI(title="VéloCité - station Accor Arena vide dans l'heure")
 model = charger_modele("models/model.pkl")
+VERSION = open("VERSION").read().strip()
 
 
 class Releve(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     heure: int = Field(ge=0, le=23)
     jour_semaine: Literal["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
     vacances_scolaires: Literal[0, 1]
@@ -28,7 +27,7 @@ class Releve(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": VERSION}
 
 
 @app.post("/predict")
