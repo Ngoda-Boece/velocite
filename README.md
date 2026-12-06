@@ -101,7 +101,7 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
 `src/check_quality.py` en dernière étape : si une métrique est sous son seuil, le script quitte avec le code 1,
 `run.sh` s'arrête (`set -e`) et la CI devient rouge.
 
-Justification, à partir des résultats du modèle actuel (ROC AUC 0,8588 ; F1 0,5874) :
+Justification, à partir des résultats de la v1.0.0 (ROC AUC 0,8588 ; F1 0,5874), pour laquelle les seuils ont été fixés :
 
 - **ROC AUC 0,80** : un classifieur au hasard donne 0,5, donc 0,80 exige un vrai pouvoir de discrimination.
   La marge d'environ 0,06 sous la valeur actuelle laisse passer de petits changements (autres versions de
@@ -183,13 +183,13 @@ docker stop velocite
 
 ## Métriques et reproductibilité
 
-Résultat de `bash run.sh` sur les données du dépôt (md5 `085c66ad831a5ad760de91d04b73a920`) :
+Résultat de `bash run.sh` sur les données du dépôt (md5 `085c66ad831a5ad760de91d04b73a920`), version 1.1.0 (`max_depth: 12`) ; pour la 1.0.0, voir la section Versions :
 
 | Métrique | Valeur | Seuil          |
 | --------- | ------ | -------------- |
-| ROC AUC   | 0,8588 | 0,80           |
-| F1        | 0,5874 | 0,55           |
-| Accuracy  | 0,7807 | (pas de seuil) |
+| ROC AUC   | 0,8526 | 0,80           |
+| F1        | 0,6154 | 0,55           |
+| Accuracy  | 0,8141 | (pas de seuil) |
 
 Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh` donnent exactement les mêmes
 `metrics.json`. Cela vient des graines lues dans `params.yaml` (`prepare.seed`, `train.seed`), des versions
