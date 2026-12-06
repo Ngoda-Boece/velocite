@@ -11,3 +11,8 @@ train:
 data:
   path: data/raw/releves.csv
   md5: 085c66ad831a5ad760de91d04b73a920
+
+# Seuils de qualité : run.sh s'arrête si le modèle est en dessous (voir README)
+quality:
+  min_roc_auc: 0.80
+  min_f1: 0.55
