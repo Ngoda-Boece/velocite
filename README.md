@@ -237,3 +237,10 @@ Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh`
     Cause : les tests de `tests/test_api.py` sont en `skip`, et il n'y a aucun test sur les données ni sur le seuil de qualité.
     Correction : compléter les tests de l'API (cas valides et invalides) et ajouter des tests sur les données et le seuil.
     **Statut : corrigé** (tests des données, du seuil et de l'API : 33 tests).
+
+
+
+## Bonus
+
+- **Image non-root** : le `Dockerfile` crée un utilisateur `appuser` (`USER appuser`) après l'entraînement ; l'API ne tourne donc pas en root, ce qui limite les dégâts en cas de faille. Preuve : `docker compose exec api whoami` affiche `appuser`.
+- **Dependabot** (`.github/dependabot.yml`) : chaque semaine, GitHub vérifie les dépendances de `requirements.txt` et les actions du workflow, et ouvre une pull request si une mise à jour existe ; la CI la teste avant qu'on décide de la fusionner.
