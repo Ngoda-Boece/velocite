@@ -154,6 +154,33 @@ curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
 
 Arrêter : `docker compose down`.
 
+## Versions
+
+Chaque version a son étiquette Git, son image Docker et son entrée dans `CHANGELOG.md`. Le numéro est lu dans le fichier `VERSION` et renvoyé par `/health`.
+
+| Version | Étiquette | Image              | Réglage          | Accuracy | F1     | ROC AUC |
+| ------- | ---------- | ------------------ | ----------------- | -------- | ------ | ------- |
+| 1.0.0   | `v1.0.0` | `velocite:1.0.0` | `max_depth: 8`  | 0.7807   | 0.5874 | 0.8588  |
+| 1.1.0   | `v1.1.0` | `velocite:1.1.0` | `max_depth: 12` | 0.8141   | 0.6154 | 0.8526  |
+
+Passage de la 1.1.0 à la 1.0.0 (retour arrière en quelques secondes, sans rien reconstruire) :
+
+```bash
+docker run --rm -d -p 8000:8000 --name velocite velocite:1.1.0
+curl http://localhost:8000/health
+# {"status":"ok","version":"1.1.0"}
+docker stop velocite
+
+docker run --rm -d -p 8000:8000 --name velocite velocite:1.0.0
+curl http://localhost:8000/health
+# {"status":"ok","version":"1.0.0"}
+docker stop velocite
+```
+
+**La 1.1.0 est-elle meilleure ?** En partie : le F1 gagne 0,028 et l'accuracy 0,033, donc le modèle repère mieux les stations qui vont se vider ; le ROC AUC perd 0,006, donc le classement global des risques est très légèrement moins bon.
+
+**On la garde ?** Oui : pour VéloCité, rater une station vide (pas de vélos pour les spectateurs en sortie de concert) coûte plus cher qu'une fausse alerte, et c'est ce que mesure le F1 ; la baisse du ROC AUC est faible et reste loin au-dessus du seuil de 0,80.
+
 ## Métriques et reproductibilité
 
 Résultat de `bash run.sh` sur les données du dépôt (md5 `085c66ad831a5ad760de91d04b73a920`) :
