@@ -244,3 +244,5 @@ Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh`
 
 - **Image non-root** : le `Dockerfile` crée un utilisateur `appuser` (`USER appuser`) après l'entraînement ; l'API ne tourne donc pas en root, ce qui limite les dégâts en cas de faille. Preuve : `docker compose exec api whoami` affiche `appuser`.
 - **Dependabot** (`.github/dependabot.yml`) : chaque semaine, GitHub vérifie les dépendances de `requirements.txt` et les actions du workflow, et ouvre une pull request si une mise à jour existe ; la CI la teste avant qu'on décide de la fusionner.
+- **ruff + pre-commit** : `ruff.toml` fixe les règles du linter ; `.pre-commit-config.yaml` lance ruff à chaque `git commit` (refusé s'il y a une erreur) et la CI a une étape « Lint (ruff) » avant les tests.
+- **Publication GHCR** (`.github/workflows/publish.yml`) : à chaque étiquette `v*`, GitHub Actions construit l'image et la publie sur `ghcr.io/ngoda-boece/velocite:<version>` avec le jeton automatique `GITHUB_TOKEN` ; on peut alors faire `docker pull ghcr.io/ngoda-boece/velocite:1.1.0` sans le code.

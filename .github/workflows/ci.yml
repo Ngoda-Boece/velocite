@@ -11,5 +11,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Lint (ruff)
+        run: pip install ruff==0.17.6 && ruff check .
       - run: bash run.sh
       - run: pytest -v
