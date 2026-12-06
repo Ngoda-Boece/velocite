@@ -29,18 +29,31 @@ def test_health(api):
     reponse = api.get("/health")
     assert reponse.status_code == 200
     assert reponse.json()["status"] == "ok"
+    assert reponse.json()["version"] == open("VERSION").read().strip()
 
 
 def test_predict(api):
-    # TODO : envoyer RELEVE à /predict (api.post(..., json=...)),
-    # vérifier le code 200 et que le risque est entre 0 et 1
-    pytest.skip("à compléter")
+    reponse = api.post("/predict", json=RELEVE)
+    assert reponse.status_code == 200
+    assert 0 <= reponse.json()["risque"] <= 1
 
 
 def test_refuse_une_meteo_inconnue(api):
-    # TODO : RELEVE avec "meteo": "neige" doit être refusé avec le code 422
-    # (avec le kit de départ, l'API répond 500 : c'est un défaut à corriger dans app/main.py)
-    pytest.skip("à compléter")
+    reponse = api.post("/predict", json=RELEVE | {"meteo": "neige"})
+    assert reponse.status_code == 422
+    
+@pytest.mark.parametrize("changement", [
+    {"heure": 25},
+    {"heure": -1},
+    {"velos_dispo": -3},
+    {"jour_semaine": "lundy"},
+    {"evenement_arena": "match"},
+    {"vacances_scolaires": 2},
+    {"champ_inconnu": 1},
+])
+def test_refuse_les_entrees_invalides(api, changement):
+    reponse = api.post("/predict", json=RELEVE | changement)
+    assert reponse.status_code == 422
 
 
 # TODO : d'autres cas invalides (heure 25, velos_dispo négatif, champ inconnu…).
