@@ -193,15 +193,15 @@ Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh`
 6. **L'API répond 500 pour `"meteo": "neige"`.**
    Cause : `meteo` est une chaîne libre dans `app/main.py`, et la valeur inconnue provoque une `KeyError` dans `preparer`.
    Correction : limiter les valeurs autorisées (`Literal`) pour la météo, le jour et l'événement ; l'API répond alors 422.
-   ****Statut : corrigé** (Literaldansapp/main.py : 422 au lieu de 500).).**
+   **Statut : corrigé** (`Literal` dans `app/main.py` : 422 au lieu de 500).
 7. **L'API accepte `"heure": 25`.**
    Cause : `heure` est un entier sans bornes (idem `velos_dispo`, `vacances_scolaires`, `jour_ferie`).
    Correction : ajouter des bornes avec `Field` (`heure` de 0 à 23, `velos_dispo` de 0 à 35, etc.) ; hors bornes, l'API répond 422.
-   ****Statut : corrigé** (Field(ge=0, le=23) : 422 ; idem vélos négatifs et champs inconnus).).**
+   **Statut : corrigé** (`Field(ge=0, le=23)` : 422 ; idem vélos négatifs et champs inconnus).
 8. **On ne sait pas quelle version du service répond.**
    Cause : `/health` ne renvoie que `{"status": "ok"}`.
    Correction : lire le fichier `VERSION` et l'ajouter à la réponse de `/health`.
-   ****Statut : corrigé** (fichier VERSION, renvoyé par /health).**
+   **Statut : corrigé** (fichier `VERSION`, renvoyé par `/health`).
 9. **Risque d'incohérence entre l'entraînement et la prédiction.**
    Cause : les dictionnaires d'encodage sont écrits deux fois, dans `src/prepare.py` et `src/predict.py`.
    Correction : n'écrire l'encodage qu'à un seul endroit et le réutiliser des deux côtés.
