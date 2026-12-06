@@ -7,3 +7,4 @@ python src/check_data.py
 python src/prepare.py
 python src/train.py
 python src/evaluate.py
+python src/check_quality.py
