@@ -10,6 +10,9 @@
 - `/health` renvoie la version lue dans le fichier `VERSION`.
 - Tests de l'API (`tests/test_api.py`).
 - `Dockerfile` (python:3.12-slim) et `compose.yaml` avec healthcheck.
+- Seuils de qualité dans `params.yaml` (ROC AUC ≥ 0.80, F1 ≥ 0.55) : `run.sh` s'arrête si le modèle est en dessous (`src/check_quality.py`).
+- Tests des données (`tests/test_data.py`) et de la porte de qualité (`tests/test_quality.py`).
+- CI GitHub Actions (`run.sh` + `pytest` à chaque push et pull request) et badge dans le README.
 
 ### Corrigé
 
