@@ -5,7 +5,7 @@ prepare:
 
 train:
   n_estimators: 200
-  max_depth: 8
+  max_depth: 12
   seed: 42
 
 data:

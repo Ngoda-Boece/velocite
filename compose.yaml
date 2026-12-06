@@ -1,7 +1,7 @@
 services:
   api:
     build: .
-    image: velocite:1.0.0
+    image: velocite:1.1.0
     ports:
       - "8000:8000"
     healthcheck:
