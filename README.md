@@ -1,6 +1,8 @@
 # VéloCité : la station de vélos de l'Accor Arena sera-t-elle vide dans l'heure ?
 
-TP maison du cours MLOps (aivancity, PGE3), **en binôme**. **Version de départ** : le prototype
+![CI](https://github.com/Ngoda-Boece/velocite/actions/workflows/ci.yml/badge.svg)
+
+TP maison du cours MLOps (aivancity, PGE3), **en trinôme**. **Version de départ** : le prototype
 d'un data scientist, qui « marche sur son PC ». À vous d'en faire un service
 reproductible, testé, intégré en continu, conteneurisé et livré en **deux versions** (consignes :
 `tp-maison-velocite.html`). À rendre le **dimanche 6 décembre 2026 à 23h59**, sur Blackboard : le **projet en ZIP** + le lien du **dépôt GitHub public**.
@@ -49,8 +51,12 @@ src/prepare.py             encodage + découpage -> data/processed/
 src/train.py               entraînement -> models/model.pkl
 src/evaluate.py            évaluation -> metrics.json
 src/predict.py             prédiction sur un CSV
+src/check_data.py          vérifie le md5 des données
+src/check_quality.py       vérifie les métriques contre les seuils
+run.sh                     enchaîne toute la chaîne (arrêt à la première erreur)
+.github/workflows/ci.yml   intégration continue (run.sh + pytest)
 app/main.py                API FastAPI (/health, /predict)
-tests/                     tests pytest (test_api.py : squelette à compléter)
+tests/                     tests pytest (données, qualité, prédiction, API)
 ```
 
 ## Installation (Python 3.12 conseillé)
@@ -65,12 +71,20 @@ Sur Mac, `md5sum` n'existe pas : `md5 -r fichier` donne la même empreinte.
 
 ## Utilisation (toujours depuis la racine du projet)
 
+Toute la chaîne en une commande (vérifie les données, prépare, entraîne, évalue, contrôle le seuil de qualité) :
+
+```bash
+bash run.sh
+pytest -v                          # à lancer APRÈS run.sh (les tests de qualité lisent metrics.json)
+```
+
+Étape par étape :
+
 ```bash
 python src/prepare.py
 python src/train.py
 python src/evaluate.py
 python src/predict.py data/raw/releves.csv
-pytest                             # test_api.py : 2 tests « skipped » à compléter
 uvicorn app.main:app --port 8000   # puis http://127.0.0.1:8000/docs
 ```
 
@@ -81,44 +95,96 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
 ```
 
+## Qualité : seuils, tests et CI
+
+**Seuils** (`params.yaml`, section `quality`) : `min_roc_auc: 0.80` et `min_f1: 0.55`. `run.sh` appelle
+`src/check_quality.py` en dernière étape : si une métrique est sous son seuil, le script quitte avec le code 1,
+`run.sh` s'arrête (`set -e`) et la CI devient rouge.
+
+Justification, à partir des résultats du modèle actuel (ROC AUC 0,8588 ; F1 0,5874) :
+
+- **ROC AUC 0,80** : un classifieur au hasard donne 0,5, donc 0,80 exige un vrai pouvoir de discrimination.
+  La marge d'environ 0,06 sous la valeur actuelle laisse passer de petits changements (autres versions de
+  bibliothèques, autre réglage raisonnable) mais bloque une vraie dégradation.
+- **F1 0,55** : seulement environ 20 % des relevés sont positifs (station vide dans l'heure). Un modèle qui
+  répondrait toujours « vide » aurait un F1 d'environ 0,33. Le F1 est donc naturellement plus bas que le ROC AUC
+  ici ; 0,55 reste nettement au-dessus de ce modèle naïf, avec une marge d'environ 0,04 sous la valeur actuelle.
+
+**Tests** (`pytest`) :
+
+- `tests/test_data.py` : md5 inchangé, colonnes attendues, 1344 lignes, pas de valeurs manquantes (hors
+  `evenement_nom`), pas de doublon de date, valeurs catégorielles autorisées, bornes (`heure` 0-23,
+  `velos_dispo` 0-35), deux classes présentes, nom d'événement cohérent avec `evenement_arena`.
+- `tests/test_quality.py` : métriques au-dessus des seuils, et le script `check_quality.py` accepte un bon
+  modèle et refuse (code 1) un modèle sous le seuil.
+- `tests/test_predict.py` : encodage des relevés. `tests/test_api.py` : API.
+
+**CI** (`.github/workflows/ci.yml`) : à chaque `push` et chaque pull request, GitHub Actions installe les
+dépendances épinglées, lance `bash run.sh` puis `pytest -v`. Le badge en haut de ce README montre l'état de la
+dernière exécution.
+
+## Métriques et reproductibilité
+
+Résultat de `bash run.sh` sur les données du dépôt (md5 `085c66ad831a5ad760de91d04b73a920`) :
+
+| Métrique | Valeur | Seuil |
+|---|---|---|
+| ROC AUC | 0,8588 | 0,80 |
+| F1 | 0,5874 | 0,55 |
+| Accuracy | 0,7807 | (pas de seuil) |
+
+Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh` donnent exactement les mêmes
+`metrics.json`. Cela vient des graines lues dans `params.yaml` (`prepare.seed`, `train.seed`), des versions
+épinglées dans `requirements.txt` et de la vérification du md5 des données.
+
 ## Défauts trouvés
 
 1. **Métriques différentes à chaque exécution (découpage des données).**
    Cause : `train_test_split` dans `src/prepare.py` n'a pas de `random_state`, et la graine `prepare.seed` de `params.yaml` n'est jamais lue.
    Correction : lire la graine dans `params.yaml` et la passer à `random_state`.
+   **Statut : corrigé** (`prepare.seed` lu dans `src/prepare.py`).
 
 2. **Métriques différentes à chaque exécution (modèle).**
    Cause : le `RandomForestClassifier` de `src/train.py` n'a pas de `random_state`, et `train.seed` n'est jamais lu.
    Correction : lire `train.seed` dans `params.yaml` et le passer à `random_state`.
+   **Statut : corrigé** (`train.seed` lu dans `src/train.py`).
 
 3. **Installation non reproductible.**
    Cause : `requirements.txt` ne fixe aucune version, donc `pip` installera d'autres versions dans six mois.
    Correction : épingler chaque dépendance avec `==` (versions issues de `pip freeze`).
+   **Statut : corrigé** (versions épinglées dans `requirements.txt`).
 
 4. **Données modifiables sans que personne le voie.**
    Cause : aucune empreinte des données n'est calculée ni vérifiée.
    Correction : calculer le md5 de `data/raw/releves.csv` (avec `hashlib.md5`) et le vérifier dans `run.sh`.
+   **Statut : corrigé** (`src/check_data.py`, appelé en premier par `run.sh`).
 
 5. **Un modèle moins bon peut être livré sans alerte.**
    Cause : `src/evaluate.py` écrit seulement `metrics.json`, sans le comparer à un seuil.
    Correction : mettre des seuils de ROC AUC et de F1 dans `params.yaml` ; `run.sh` s'arrête si le modèle est en dessous.
+   **Statut : corrigé** (`quality` dans `params.yaml`, `src/check_quality.py`).
 
 6. **L'API répond 500 pour `"meteo": "neige"`.**
    Cause : `meteo` est une chaîne libre dans `app/main.py`, et la valeur inconnue provoque une `KeyError` dans `preparer`.
    Correction : limiter les valeurs autorisées (`Literal`) pour la météo, le jour et l'événement ; l'API répond alors 422.
+   **Statut : à corriger côté API (branche `feat/api-docker`).**
 
 7. **L'API accepte `"heure": 25`.**
    Cause : `heure` est un entier sans bornes (idem `velos_dispo`, `vacances_scolaires`, `jour_ferie`).
    Correction : ajouter des bornes avec `Field` (`heure` de 0 à 23, `velos_dispo` de 0 à 35, etc.) ; hors bornes, l'API répond 422.
+   **Statut : à corriger côté API (branche `feat/api-docker`).**
 
 8. **On ne sait pas quelle version du service répond.**
    Cause : `/health` ne renvoie que `{"status": "ok"}`.
    Correction : lire le fichier `VERSION` et l'ajouter à la réponse de `/health`.
+   **Statut : à corriger côté API (branche `feat/api-docker`).**
 
 9. **Risque d'incohérence entre l'entraînement et la prédiction.**
    Cause : les dictionnaires d'encodage sont écrits deux fois, dans `src/prepare.py` et `src/predict.py`.
    Correction : n'écrire l'encodage qu'à un seul endroit et le réutiliser des deux côtés.
+   **Statut : non corrigé.**
 
 10. **L'API et les données ne sont pas vraiment testées.**
     Cause : les tests de `tests/test_api.py` sont en `skip`, et il n'y a aucun test sur les données ni sur le seuil de qualité.
     Correction : compléter les tests de l'API (cas valides et invalides) et ajouter des tests sur les données et le seuil.
+    **Statut : tests des données et du seuil de qualité ajoutés ; tests de l'API à compléter (branche `feat/api-docker`).**
