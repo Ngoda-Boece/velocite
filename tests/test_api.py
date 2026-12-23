@@ -3,6 +3,7 @@
 À lancer après l'entraînement : l'API charge models/model.pkl à son démarrage.
 Lancer : pytest tests/test_api.py -v   (depuis la racine du projet)
 """
+import json
 import sys
 
 import pytest
@@ -46,6 +47,8 @@ def test_refuse_une_meteo_inconnue(api):
     {"heure": 25},
     {"heure": -1},
     {"velos_dispo": -3},
+    {"velos_dispo": 36},
+    {"velos_dispo": 10**400},
     {"jour_semaine": "lundy"},
     {"evenement_arena": "match"},
     {"vacances_scolaires": 2},
@@ -56,5 +59,12 @@ def test_refuse_les_entrees_invalides(api, changement):
     assert reponse.status_code == 422
 
 
-# TODO : d'autres cas invalides (heure 25, velos_dispo négatif, champ inconnu…).
-# Astuce : @pytest.mark.parametrize évite d'écrire un test par cas.
+@pytest.mark.parametrize("valeur", ["NaN", "Infinity", "1e999"])
+def test_temperature_non_finie_donne_422_et_non_500(valeur):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    corps = json.dumps(RELEVE).replace("9.5", valeur)
+    reponse = TestClient(app, raise_server_exceptions=False).post(
+        "/predict", content=corps, headers={"content-type": "application/json"})
+    assert reponse.status_code == 422
