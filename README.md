@@ -154,6 +154,15 @@ curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
 
 Arrêter : `docker compose down`.
 
+## Dépannage
+
+| Message | Cause et solution |
+| --- | --- |
+| `Modèle absent` | l'API démarre sans modèle entraîné : lancer `bash run.sh` |
+| `Modèle illisible ou incompatible` | `models/model.pkl` vient d'une autre version de scikit-learn : `pip install -r requirements.txt`, puis `bash run.sh` |
+| `ERREUR : data/raw/releves.csv a changé` | revenir au fichier du dépôt (`git checkout data/raw/releves.csv`) ou le recréer avec `python src/generer_donnees.py` |
+| `metrics.json absent` pendant `pytest` | lancer `bash run.sh` avant les tests |
+
 ## Versions
 
 Chaque version a son étiquette Git, son image Docker et son entrée dans `CHANGELOG.md`. Le numéro est lu dans le fichier `VERSION` et renvoyé par `/health`.
@@ -232,11 +241,11 @@ Preuve qu'elles ne changent plus : deux exécutions successives de `bash run.sh`
 9. **Risque d'incohérence entre l'entraînement et la prédiction.**
    Cause : les dictionnaires d'encodage sont écrits deux fois, dans `src/prepare.py` et `src/predict.py`.
    Correction : n'écrire l'encodage qu'à un seul endroit et le réutiliser des deux côtés.
-   **Statut : non corrigé.**
+   **Statut : corrigé** (`src/prepare.py` réutilise `preparer` de `src/predict.py`).
 10. **L'API et les données ne sont pas vraiment testées.**
     Cause : les tests de `tests/test_api.py` sont en `skip`, et il n'y a aucun test sur les données ni sur le seuil de qualité.
     Correction : compléter les tests de l'API (cas valides et invalides) et ajouter des tests sur les données et le seuil.
-    **Statut : corrigé** (tests des données, du seuil et de l'API : 33 tests).
+    **Statut : corrigé** (tests des données, du seuil et de l'API).
 
 
 

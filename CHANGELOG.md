@@ -1,6 +1,15 @@
 
 # Changelog
 
+## [Non publié]
+
+### Corrigé
+
+- API : `temperature: NaN` et un nombre de vélos énorme renvoyaient 500 ; ils renvoient 422, comme plus de 35 vélos.
+- Modèle absent, abîmé ou d'une autre version de scikit-learn : arrêt avec un message qui dit quoi faire.
+- `src/generer_donnees.py` recrée le même fichier sous Windows (fins de ligne).
+- Encodage écrit à un seul endroit ; `src/prepare.py` lit le fichier dont l'empreinte est vérifiée.
+
 
 
 ## [1.1.0] - 2026-12-06
