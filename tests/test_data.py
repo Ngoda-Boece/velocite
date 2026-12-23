@@ -1,5 +1,9 @@
 """Tests des données brutes (data/raw/releves.csv). À lancer depuis la racine du projet."""
 import hashlib
+import os
+import shutil
+import subprocess
+import sys
 
 import pandas as pd
 import pytest
@@ -17,6 +21,15 @@ def df():
 
 def test_empreinte_md5_inchangee():
     with open(PARAMS["data"]["path"], "rb") as f:
+        assert hashlib.md5(f.read()).hexdigest() == PARAMS["data"]["md5"]
+
+
+def test_le_generateur_recree_le_meme_fichier(tmp_path):
+    """Lancé dans une copie : le script écrit dans data/raw/."""
+    (tmp_path / "data/raw").mkdir(parents=True)
+    shutil.copy("data/raw/meteo_bercy.csv", tmp_path / "data/raw")
+    subprocess.run([sys.executable, os.path.abspath("src/generer_donnees.py")], cwd=tmp_path, check=True, capture_output=True)
+    with open(tmp_path / "data/raw/releves.csv", "rb") as f:
         assert hashlib.md5(f.read()).hexdigest() == PARAMS["data"]["md5"]
 
 

@@ -11,9 +11,10 @@ seuils = yaml.safe_load(open("params.yaml"))["quality"]
 metrics = json.load(open("metrics.json"))
 
 echecs = []
-if metrics["roc_auc"] < seuils["min_roc_auc"]:
+# « not >= » et non « < » : une métrique NaN doit aussi être refusée
+if not metrics["roc_auc"] >= seuils["min_roc_auc"]:
     echecs.append(f"ROC AUC {metrics['roc_auc']} < seuil {seuils['min_roc_auc']}")
-if metrics["f1"] < seuils["min_f1"]:
+if not metrics["f1"] >= seuils["min_f1"]:
     echecs.append(f"F1 {metrics['f1']} < seuil {seuils['min_f1']}")
 
 if echecs:

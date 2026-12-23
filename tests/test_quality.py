@@ -45,6 +45,7 @@ def test_le_script_accepte_un_bon_modele(tmp_path):
 @pytest.mark.parametrize("mauvaises", [
     {"roc_auc": 0.60, "f1": 0.90},
     {"roc_auc": 0.95, "f1": 0.20},
+    {"roc_auc": float("nan"), "f1": 0.90},
 ])
 def test_le_script_refuse_un_modele_sous_le_seuil(tmp_path, mauvaises):
     resultat = _lancer_check(tmp_path, mauvaises)

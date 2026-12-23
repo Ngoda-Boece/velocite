@@ -113,6 +113,7 @@ def generer(graine=GRAINE):
 
 if __name__ == "__main__":
     df = generer()
-    df.to_csv("data/raw/releves.csv", index=False)
+    # « \n » imposé : sous Windows, pandas écrirait « \r\n » et l'empreinte md5 changerait
+    df.to_csv("data/raw/releves.csv", index=False, lineterminator="\n")
     print(f"{len(df)} relevés écrits dans data/raw/releves.csv "
           f"(station vide dans l'heure : {df['vide_dans_1h'].mean():.1%})")
